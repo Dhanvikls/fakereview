@@ -40,17 +40,14 @@ function analyzeReview(review: string): DetectionResult {
     let status: "safe" | "suspicious" | "spam" = "safe";
     let reason = "";
 
-    if (suspenseWords.includes(cleanWord)) {
+    const matchedSpam = spamKeywords.find(kw => kw.includes(cleanWord) && cleanWord.length > 3);
+    if (matchedSpam) {
+      status = "spam";
+      reason = `Part of spam phrase: "${matchedSpam}"`;
+    } else if (suspenseWords.includes(cleanWord)) {
       status = "suspicious";
       reason = "Common promotional word";
     }
-    
-    spamKeywords.forEach(kw => {
-      if (kw.includes(cleanWord) && cleanWord.length > 3) {
-        status = "spam";
-        reason = `Part of spam phrase: "${kw}"`;
-      }
-    });
 
     wordFlags.push({ word: w, status, reason });
     
@@ -98,7 +95,6 @@ const SAMPLES = [
   { text: "Great quality, fast shipping. Would definitely recommend to a friend.", fake: false },
 ];
 
-// ── MOCK REVIEWS FOR URL DEMO ──────────────────────────────────────────────
 const MOCK_REVIEWS: Record<string, { text: string; isFake: boolean }[]> = {
   amazon: [
     { text: "best best product amazing!!! BUY NOW LIMITED OFFER", isFake: true },
@@ -126,19 +122,16 @@ export default function FakeReviewPage() {
   const [probWidth, setProbWidth] = useState(0);
   const resultRef                 = useRef<HTMLDivElement>(null);
 
-  // URL Demo State
   const [productUrl, setProductUrl]   = useState("");
   const [urlReviews, setUrlReviews]   = useState<{ text: string; isFake: boolean }[]>([]);
   const [urlLoading, setUrlLoading]   = useState(false);
   const [platform, setPlatform]       = useState("");
 
-  // Network Simulation State
   const [networkLogs, setNetworkLogs] = useState<{time: string, msg: string, type: string}[]>([]);
   const [latency, setLatency] = useState(0);
   const [packetCount, setPacketCount] = useState(0);
   const [activeNode, setActiveNode] = useState<number | null>(null);
 
-  // Traffic Monitor State
   const [trafficData, setTrafficData] = useState<{time: string, reqs: number}[]>([]);
   const [spamBurst, setSpamBurst] = useState(false);
 
@@ -182,7 +175,6 @@ export default function FakeReviewPage() {
     }
   }, [result]);
 
-  // ── URL DEMO HANDLER ──────────────────────────────────────────────────────
   const handleScrapeUrl = async () => {
     if (!productUrl.trim()) return;
     const isAmazon   = productUrl.toLowerCase().includes("amazon");
@@ -248,7 +240,6 @@ export default function FakeReviewPage() {
 
   const freqData = result ? Object.keys(result.spamFreq).map(k => ({ name: k, count: result.spamFreq[k] })) : [];
 
-  // Derived helpers
   const urlIsValid = productUrl.toLowerCase().includes("amazon") || productUrl.toLowerCase().includes("flipkart");
   const fakeCount  = urlReviews.filter(r => r.isFake).length;
   const realCount  = urlReviews.filter(r => !r.isFake).length;
@@ -396,7 +387,7 @@ export default function FakeReviewPage() {
       <section id="analyze" style={{ maxWidth: "1000px", margin: "0 auto", padding: "0 1.5rem 5rem" }}>
         <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: "1.8rem", marginBottom: "1rem" }}>Review Analysis</h2>
 
-        {/* ── URL DEMO SCANNER ─────────────────────────────────────────────── */}
+        {/* URL DEMO SCANNER */}
         <div style={{ background: "#fff", borderRadius: "20px", border: "1px solid #E8E2D9", padding: "1.75rem", marginBottom: "1.5rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "0.4rem" }}>
             <Globe size={18} color="#C4A882" />
@@ -452,7 +443,6 @@ export default function FakeReviewPage() {
           {/* Results */}
           {urlReviews.length > 0 && (
             <div className="hero-anim" style={{ marginTop: "1.3rem" }}>
-              {/* Summary bar */}
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.85rem", flexWrap: "wrap", gap: "8px" }}>
                 <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "#6B6860", display: "flex", alignItems: "center", gap: "6px" }}>
                   <span>{platform === "amazon" ? "🛒" : "🛍️"}</span>
@@ -485,7 +475,6 @@ export default function FakeReviewPage() {
             </div>
           )}
         </div>
-        {/* ── END URL DEMO SCANNER ─────────────────────────────────────────── */}
 
         <div className="responsive-grid">
           
